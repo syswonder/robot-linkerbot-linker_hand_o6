@@ -22,7 +22,7 @@
 
 | 段 | 名称 | 仓库 |
 |---|---|---|
-| `primitive` | `o6_hand` | [primitive-linkerbot-o6-rbnx](https://github.com/syswonder/primitive-linkerbot-o6-rbnx) |
+| `primitive` | `o6_hand` | [primitive-linkerbot-o6-hand-rbnx](https://github.com/syswonder/primitive-linkerbot-o6-hand-rbnx) |
 | `skill` | `hand_gesture` | [skill-hand-gesture-rbnx](https://github.com/syswonder/skill-hand-gesture-rbnx) |
 
 原语持有 CAN 总线,提供六个 `robonix/primitive/hand/*` 契约。LinkerHand SDK 没有

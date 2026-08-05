@@ -43,7 +43,7 @@ system:
 # Bringing it up beforehand is preferred: then nothing needs elevated rights.
 primitive:
   - name: o6_hand
-    url: https://github.com/syswonder/primitive-linkerbot-o6-rbnx
+    url: https://github.com/syswonder/primitive-linkerbot-o6-hand-rbnx
     branch: main
     config:
       # right → CAN arbitration id 0x27; left → 0x28. A wrong value means the

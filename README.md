@@ -26,7 +26,7 @@ not attempt object manipulation.
 
 | Section | Name | Repository |
 |---|---|---|
-| `primitive` | `o6_hand` | [primitive-linkerbot-o6-rbnx](https://github.com/syswonder/primitive-linkerbot-o6-rbnx) |
+| `primitive` | `o6_hand` | [primitive-linkerbot-o6-hand-rbnx](https://github.com/syswonder/primitive-linkerbot-o6-hand-rbnx) |
 | `skill` | `hand_gesture` | [skill-hand-gesture-rbnx](https://github.com/syswonder/skill-hand-gesture-rbnx) |
 
 The primitive owns the CAN bus and serves the six `robonix/primitive/hand/*`
