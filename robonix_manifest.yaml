@@ -1,0 +1,66 @@
+manifestVersion: 1
+name: robot-linkerbot-linkerhando6
+
+catalog:
+  name: robonix.robot.linkerbot.linkerhando6
+  version: 0.1.0
+  description: LinkerHand O6 standalone dexterous-hand deployment — finger dance and static gesture skill.
+  license: MulanPSL-2.0
+  tags: [robot, deploy, linkerbot, linkerhand, o6, dexterous-hand, gesture]
+  maintainers:
+    - Felix <xi.lifeng@qq.com>
+
+# Robonix system services. atlas / executor / pilot / liaison ship with
+# robonix-cli; rbnx boot spawns them before any user package. pilot needs an
+# LLM/VLM upstream — fill the env vars in your shell (copy .env.example → .env).
+# There is no camera in this deployment, so the upstream is only ever used as a
+# text planner; a plain LLM endpoint is enough.
+system:
+  atlas:    { listen: 127.0.0.1:50051, log: info }
+  executor: { listen: 127.0.0.1:50061, log: info }
+  soma:
+    # LinkerHand O6 body model, shipped in this repo (urdf under ./urdf/).
+    robot_yaml: ./soma.yaml
+  pilot:
+    listen: 127.0.0.1:50071
+    log: info
+    vlm:
+      upstream:   ${VLM_BASE_URL}
+      api_key:    ${VLM_API_KEY}
+      model:      ${VLM_MODEL}
+      api_format: openai
+  liaison:  { listen: 127.0.0.1:50081, log: info }
+
+# ── Hardware primitives ──────────────────────────────────────────────
+# One primitive: the hand itself. It owns the CAN bus and is the only thing in
+# this deployment that touches hardware. The LinkerHand SDK is vendored into the
+# package, so `rbnx build` needs no network access beyond fetching the package.
+#
+# CAN permissions: the primitive runs `ip link set …` at init to raise the
+# interface. Either bring can0 up beforehand —
+#   sudo ip link set can0 up type can bitrate 1000000
+# — or export PREFLIGHT_SUDO_PASS in the operator shell (see .env.example).
+# Bringing it up beforehand is preferred: then nothing needs elevated rights.
+primitive:
+  - name: o6_hand
+    url: https://github.com/syswonder/primitive-linkerbot-o6-rbnx
+    branch: main
+    config:
+      # right → CAN arbitration id 0x27; left → 0x28. A wrong value means the
+      # hand never answers and init fails on the state readback.
+      hand_type: right
+      can_iface: can0
+      baudrate: 1000000
+
+# ── Skills ───────────────────────────────────────────────────────────
+# hand_dance: three MCP tools (gesture_dance / make_gesture / list_gestures).
+# pilot dispatches to it through executor when the user asks the hand to "dance"
+# / wiggle its fingers, or for a named hand shape (fist / OK / thumbs-up / a
+# counted number). Hand-only — consumes just o6_hand (hand/move_joint +
+# hand/info) over gRPC; no arm, camera, model or calibration. No tunable config
+# (routine, duration, gesture and hold time are all per-call arguments).
+skill:
+  - name: hand_dance
+    url: https://github.com/syswonder/skill-hand-dance-rbnx
+    branch: main
+    config: {}
