@@ -3,7 +3,7 @@
 *[English](./README.md)*
 
 **独立 LinkerHand O6** 五指灵巧手(六轴,CAN 总线)的 Robonix 整机部署 —— 没有
-机械臂、没有移动底盘、没有相机。通过 pilot 用语音或文字指挥灵巧手跳舞、摆手势。
+机械臂、没有移动底盘、没有相机。通过 pilot 用语音或文字指挥灵巧手跳手指舞。
 
 本仓库只做**装配**:部署清单、手体模型(`soma.yaml` + URDF)与本机配置。原语与
 技能各自独立成仓,由清单的 `url:` 在构建时拉取到 `rbnx-boot/cache/`。
@@ -12,14 +12,8 @@
 
 | 能力 | 工具 | 指令示例 |
 |---|---|---|
-| 手指舞,四套舞步 | `gesture_dance` | "跳个舞" / "手指摆动 5 秒" |
-| 命名静态手势 | `make_gesture` | "握拳" / "比个 OK" / "比个三" |
-| 列出手势库 | `list_gestures` | "你会哪些手势?" |
+| 手指舞 | `gesture_dance` | "跳个舞" / "手指摆动 5 秒" |
 | 单轴位置 / 速度 / 力矩 | 手部原语的契约 | (编程调用) |
-
-九个手势 —— `open_palm`、`fist`、`ok`、`thumbs_up`,以及一到五的计数手势
-`one`..`five` —— 中英文别名都可用。四套舞步:`wave`、`ripple`、`open_close`、
-`random`。
 
 它无法伸手、抓取、搬运,也看不见东西:本部署没有机械臂也没有相机。`soma.yaml`
 的 `cannot_do` 明确写了这些,以免 pilot 尝试物体操作。
@@ -29,11 +23,14 @@
 | 段 | 名称 | 仓库 |
 |---|---|---|
 | `primitive` | `o6_hand` | [primitive-linkerbot-o6-rbnx](https://github.com/syswonder/primitive-linkerbot-o6-rbnx) |
-| `skill` | `hand_dance` | [skill-hand-dance-rbnx](https://github.com/syswonder/skill-hand-dance-rbnx) |
+| `skill` | `hand_gesture` | [skill-hand-gesture-rbnx](https://github.com/syswonder/skill-hand-gesture-rbnx) |
 
-原语持有 CAN 总线,提供六个 `robonix/primitive/hand/*` 契约。技能是纯消费者:通过
-atlas 发现原语并经 gRPC 驱动。LinkerHand SDK 没有发布到 PyPI,已 vendored 进原语
-包,因此构建除了拉取这两个包之外不需要额外联网。
+原语持有 CAN 总线,提供六个 `robonix/primitive/hand/*` 契约。LinkerHand SDK 没有
+发布到 PyPI,已 vendored 进原语包,因此构建除了拉取这两个包之外不需要额外联网。
+
+技能就是 **BeingBeyond D1 部署所用的同一个包**,原样复用而非另建分支。它没有任何
+D1 专属之处:作为纯消费者,它通过 atlas 发现原语、在激活时从 `hand/info` 读取轴序,
+驱动一个 6 维舞蹈向量 —— 正是 O6 的布局,因为 D1 装的就是同一只 Linker 六轴手。
 
 ## 前置条件
 
@@ -42,7 +39,7 @@ atlas 发现原语并经 gRPC 驱动。LinkerHand SDK 没有发布到 PyPI,已 v
   `rbnx setup`)。
 - **Python 环境**,含 `python-can`、`numpy`、`grpcio`、`grpcio-tools`、`mcp`、
   `fastmcp`。两个包默认使用 `$HOME/miniconda3/envs/bb_d1_robonix/bin/python3`,可
-  分别用 `LINKERHAND_O6_PYTHON` / `HAND_DANCE_PYTHON` 覆盖。
+  分别用 `LINKERHAND_O6_PYTHON` / `HAND_GESTURE_PYTHON` 覆盖。
 - **一个 LLM 端点**供 pilot 使用。复制 `.env.example` 为 `.env`,填入
   `VLM_BASE_URL` / `VLM_API_KEY` / `VLM_MODEL`。不需要图像输入 —— 本部署没有相机,
   模型只作文本规划器。
@@ -70,7 +67,7 @@ GUI。同一条 CAN 总线上两个写入方会互相抢手。
   应答,init 会在回读状态时失败。
 - `can_iface` / `baudrate` —— 默认 `can0`、1 Mbps。
 
-技能没有配置项(`config: {}`)—— 舞步、时长、手势名与保持时长都是逐次调用的参数。
+技能没有配置项(`config: {}`)—— 跳舞时长是逐次调用的参数。
 
 ## 构建与运行
 
@@ -134,7 +131,7 @@ urdf/
 - 首次运行前先固定好灵巧手;跳舞时五指会同时运动。
 - 首次开合前用 `set_joint_torque_limits` 降低力矩上限,避免夹伤手指或损坏指节。
 - 每段舞蹈结束时、出错时、以及关停时,手都会被命令到完全张开 —— 绝不会停在半握
-  状态。`make_gesture` 不带保持时长时会有意保持姿态,再调用一次 `open_palm` 松开。
+  状态。
 - 栈运行期间,手和物体请远离手指。
 
 ## 许可

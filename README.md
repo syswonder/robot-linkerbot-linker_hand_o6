@@ -3,8 +3,8 @@
 *[中文版](./README_CN.md)*
 
 Robonix deployment for a **standalone LinkerHand O6** five-finger dexterous hand
-(six axes, CAN bus) — no arm, no mobile base, no camera. The hand dances and
-poses named gestures on voice or text command through pilot.
+(six axes, CAN bus) — no arm, no mobile base, no camera. The hand performs a
+finger "dance" on voice or text command through pilot.
 
 This repository is the **assembly**: the deployment manifest, the body model
 (`soma.yaml` + URDF), and local configuration. The primitive and the skill each
@@ -15,14 +15,8 @@ live in their own repository and are fetched by `url:` at build time into
 
 | Capability | Tool | Example request |
 |---|---|---|
-| Finger dance, four routines | `gesture_dance` | "跳个舞" / "wiggle your fingers for 5 seconds" |
-| Named static gestures | `make_gesture` | "握拳" / "比个 OK" / "show me three fingers" |
-| Enumerate the gesture library | `list_gestures` | "what gestures can you make?" |
+| Finger dance | `gesture_dance` | "跳个舞" / "wiggle your fingers for 5 seconds" |
 | Per-axis position / speed / torque | the hand primitive's contracts | (programmatic) |
-
-Nine gestures — `open_palm`, `fist`, `ok`, `thumbs_up`, and the counting poses
-`one`..`five` — with English and Chinese aliases. Four dance routines: `wave`,
-`ripple`, `open_close`, `random`.
 
 It cannot reach, lift, move or see anything: there is no arm and no camera in
 this deployment. `soma.yaml`'s `cannot_do` states this explicitly so pilot does
@@ -33,13 +27,17 @@ not attempt object manipulation.
 | Section | Name | Repository |
 |---|---|---|
 | `primitive` | `o6_hand` | [primitive-linkerbot-o6-rbnx](https://github.com/syswonder/primitive-linkerbot-o6-rbnx) |
-| `skill` | `hand_dance` | [skill-hand-dance-rbnx](https://github.com/syswonder/skill-hand-dance-rbnx) |
+| `skill` | `hand_gesture` | [skill-hand-gesture-rbnx](https://github.com/syswonder/skill-hand-gesture-rbnx) |
 
 The primitive owns the CAN bus and serves the six `robonix/primitive/hand/*`
-contracts. The skill is a pure consumer: it discovers the primitive through
-atlas and drives it over gRPC. The LinkerHand SDK — which is not on PyPI — is
-vendored inside the primitive package, so a build needs no extra network access
-beyond fetching the two packages.
+contracts. The LinkerHand SDK — which is not on PyPI — is vendored inside it, so
+a build needs no extra network access beyond fetching the two packages.
+
+The skill is the **same package the BeingBeyond D1 deployment uses**, reused
+verbatim rather than forked. Nothing in it is D1-specific: it is a pure consumer
+that discovers the primitive through atlas, reads the axis order from
+`hand/info` at activation, and drives a 6-axis dance vector — exactly the O6
+layout, since the D1 mounts this same Linker six-axis hand.
 
 ## Prerequisites
 
@@ -49,7 +47,7 @@ beyond fetching the two packages.
 - **Python env** with `python-can`, `numpy`, `grpcio`, `grpcio-tools`, `mcp`,
   `fastmcp`. Both packages default to
   `$HOME/miniconda3/envs/bb_d1_robonix/bin/python3`; override per package with
-  `LINKERHAND_O6_PYTHON` / `HAND_DANCE_PYTHON`.
+  `LINKERHAND_O6_PYTHON` / `HAND_GESTURE_PYTHON`.
 - **An LLM endpoint** for pilot. Copy `.env.example` → `.env` and fill
   `VLM_BASE_URL` / `VLM_API_KEY` / `VLM_MODEL`. No image input is needed — this
   deployment has no camera, so the model is only a text planner.
@@ -78,8 +76,8 @@ Everything tunable is in `robonix_manifest.yaml`:
   the hand never answers and init fails on the state readback.
 - `can_iface` / `baudrate` — default `can0` at 1 Mbps.
 
-The skill takes no config (`config: {}`) — routine, duration, gesture and hold
-time are all per-call arguments.
+The skill takes no config (`config: {}`) — the dance duration is a per-call
+argument.
 
 ## Build and run
 
@@ -150,8 +148,7 @@ converted inside the primitive package.
 - Lower the ceiling with `set_joint_torque_limits` before the first open/close to
   avoid pinching a finger or damaging a knuckle.
 - The hand is commanded fully open at the end of every dance, on any error, and
-  on shutdown — it is never left mid-clench. A `make_gesture` call without a hold
-  time deliberately stays posed; call it again with `open_palm` to release.
+  on shutdown — it is never left mid-clench.
 - Keep hands and objects clear of the fingers while the stack is running.
 
 ## License

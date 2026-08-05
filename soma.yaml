@@ -71,11 +71,9 @@ tree:
   children: []
 
 description:
-  summary: "A standalone LinkerHand O6 five-finger dexterous hand (six axes) on a CAN bus, with no arm, no mobile base and no camera. This deployment provides the hand_dance skill: rhythmic finger choreography in four routines, and a library of named static gestures (fist, open palm, OK, thumbs-up, and the counting poses one to five)."
+  summary: "A standalone LinkerHand O6 five-finger dexterous hand (six axes) on a CAN bus, with no arm, no mobile base and no camera. This deployment provides the hand_gesture skill: a rhythmic finger 'dance' for a requested duration."
   can_do:
-    - "Make the hand 'dance': the fingers move rhythmically for a requested duration, then the hand returns to open (gesture_dance). Four routines are available — `wave` (default, fingers ripple out of phase), `ripple` (one finger curls at a time), `open_close` (all fingers clench and release together) and `random` (a medley of the three). Use this for requests like 'dance' / 'wiggle your fingers' / '跳个舞'."
-    - "Pose a named static gesture and hold it (make_gesture): fist, open palm, OK, thumbs-up, or the counting poses one to five. Common English and Chinese names both work (握拳 / 点赞 / peace / 比个 OK). Optionally give a hold time in seconds, after which the hand reopens; without one the hand stays posed until told otherwise. Use this for requests like 'make a fist' / '点赞' / 'show me three fingers' / rock-paper-scissors."
-    - "List the static gestures it knows (list_gestures) — use this to answer 'what gestures can you make?' or to check a name before calling make_gesture."
+    - "Make the hand 'dance': every finger wiggles open/closed rhythmically for a requested duration, then the hand returns to open (gesture_dance, from the hand_gesture skill). Use this for requests like 'dance' / 'wiggle your fingers' / '跳个舞' / '动动手指'."
     - "Move any individual hand axis to a precise position, and set per-axis speed and torque ceilings, through the hand primitive's contracts directly."
     - "Report the current position of every hand axis (get_state)."
   cannot_do:
@@ -84,8 +82,9 @@ description:
     - "See anything — there is no camera in this deployment, so it cannot detect, locate or identify objects."
     - "Pick or place objects by coordinate, which would need both an arm and a camera."
     - "Bend the distal finger joints independently — the O6 has six actuators, and each distal joint follows its proximal one mechanically."
+    - "Pose a specific named hand shape such as a fist, an OK sign or a counted number — no gesture library is deployed here, only the rhythmic dance."
   notes:
     - "Soma v2 serves only this file and the URDF it references, as raw text. Starting the primitives and skills is driven by robonix_manifest.yaml."
     - "The single body part is served by one primitive, o6_hand (see the manifest's primitive list and the part's provided_by). It talks to the hand over SocketCAN with no ROS backend, so state is read through the get_state rpc rather than a topic_out stream."
-    - "The dance and gesture tools come from the hand_dance skill (registered through atlas at runtime, serving gesture_dance / make_gesture / list_gestures). It is a consumer of the primitive above and is not declared in this file's body tree. It needs no camera, no model weights and no calibration."
+    - "The dance comes from the hand_gesture skill (registered through atlas at runtime, serving gesture_dance). It is a consumer of the primitive above and is not declared in this file's body tree. It needs no camera, no model weights and no calibration. The same package serves the BeingBeyond D1 deployment — it is hand-layout-generic, not D1-specific."
     - "All hand values are normalized to [0,1] per axis: for position 0 = open and 1 = closed; for speed and torque limits 0 = min and 1 = max."

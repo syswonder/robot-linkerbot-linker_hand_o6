@@ -53,14 +53,18 @@ primitive:
       baudrate: 1000000
 
 # ── Skills ───────────────────────────────────────────────────────────
-# hand_dance: three MCP tools (gesture_dance / make_gesture / list_gestures).
-# pilot dispatches to it through executor when the user asks the hand to "dance"
-# / wiggle its fingers, or for a named hand shape (fist / OK / thumbs-up / a
-# counted number). Hand-only — consumes just o6_hand (hand/move_joint +
-# hand/info) over gRPC; no arm, camera, model or calibration. No tunable config
-# (routine, duration, gesture and hold time are all per-call arguments).
+# hand_gesture: one MCP tool (gesture_dance). pilot dispatches to it through
+# executor when the user asks the hand to "dance" / wiggle its fingers. Hand-
+# only — consumes just o6_hand (hand/move_joint + hand/info) over gRPC; no arm,
+# camera, model or calibration. No tunable config (the per-call duration_s is
+# the only knob).
+#
+# This is the SAME package the BeingBeyond D1 deployment uses, reused verbatim
+# rather than forked. Nothing in it is D1-specific: it reads the axis order from
+# hand/info at activation, and its dance vector is a 6-axis one — exactly the O6
+# layout, since the D1 mounts this same Linker six-axis hand.
 skill:
-  - name: hand_dance
-    url: https://github.com/syswonder/skill-hand-dance-rbnx
+  - name: hand_gesture
+    url: https://github.com/syswonder/skill-hand-gesture-rbnx
     branch: main
     config: {}
