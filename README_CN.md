@@ -1,4 +1,4 @@
-# robot-linkerbot-linkerhando6
+# robot-linkerbot-linker_hand_o6
 
 *[English](./README.md)*
 
@@ -139,11 +139,12 @@ footprint 包住原点,而本部署没有底盘。
 ## 7. 仓库结构
 
 ```
-robot-linkerbot-linkerhando6/
+robot-linkerbot-linker_hand_o6/
 ├── robonix_manifest.yaml   # 部署什么,用什么配置
 ├── soma.yaml               # 提供给 pilot 的手体模型
 ├── .env.example            # LLM 端点 + 可选的 CAN 提权密码
-├── assets/image.png        # catalog 预览图,README 引用
+├── assets/robot.jpg        # catalog 预览图(catalog 只认这个路径)
+├── assets/image.png        # 同一张照片,README 内联引用
 └── urdf/
     ├── README.md                  # URDF 来源、关节树、坐标系约定
     ├── linkerhand_o6_right.urdf   # 独立右手 URDF,根 link = hand_base_link

@@ -1,4 +1,4 @@
-# robot-linkerbot-linkerhando6
+# robot-linkerbot-linker_hand_o6
 
 *[中文版](./README_CN.md)*
 
@@ -154,11 +154,12 @@ has no chassis.
 ## 7. Repository layout
 
 ```
-robot-linkerbot-linkerhando6/
+robot-linkerbot-linker_hand_o6/
 ├── robonix_manifest.yaml   # what to deploy, and with what config
 ├── soma.yaml               # body model served to pilot
 ├── .env.example            # LLM endpoint + optional sudo password for CAN
-├── assets/image.png        # catalog preview image, used by the README
+├── assets/robot.jpg        # catalog preview image (the catalog reads this exact path)
+├── assets/image.png        # the same photo, used inline by the README
 └── urdf/
     ├── README.md                  # URDF provenance, joint tree, frame conventions
     ├── linkerhand_o6_right.urdf   # standalone right hand, root link = hand_base_link
