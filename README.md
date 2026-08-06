@@ -16,7 +16,7 @@ the primitive and the skill each live in their own repository and are fetched by
   served by `robonix-soma` (see [urdf/README.md](./urdf/README.md)).
 - `.env.example` — the LLM endpoint credential template (copy to `.env`).
 
-<img src="./assets/image.png" alt="LinkerHand O6 five-finger dexterous hand" width="560">
+<img src="./assets/robot.jpg" alt="LinkerHand O6 five-finger dexterous hand" width="560">
 
 ---
 
@@ -158,8 +158,7 @@ robot-linkerbot-linker_hand_o6/
 ├── robonix_manifest.yaml   # what to deploy, and with what config
 ├── soma.yaml               # body model served to pilot
 ├── .env.example            # LLM endpoint + optional sudo password for CAN
-├── assets/robot.jpg        # catalog preview image (the catalog reads this exact path)
-├── assets/image.png        # the same photo, used inline by the README
+├── assets/robot.jpg        # catalog preview image
 └── urdf/
     ├── README.md                  # URDF provenance, joint tree, frame conventions
     ├── linkerhand_o6_right.urdf   # standalone right hand, root link = hand_base_link
