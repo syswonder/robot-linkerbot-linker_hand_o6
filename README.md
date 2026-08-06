@@ -6,12 +6,21 @@ Robonix deployment for a **standalone LinkerHand O6** five-finger dexterous hand
 (six axes, CAN bus) — no arm, no mobile base, no camera. The hand performs a
 finger "dance" on voice or text command through pilot.
 
-This repository is the **assembly**: the deployment manifest, the body model
-(`soma.yaml` + URDF), and local configuration. The primitive and the skill each
-live in their own repository and are fetched by `url:` at build time into
-`rbnx-boot/cache/`.
+This repository is the **assembly**, and holds **no actual package source** —
+the primitive and the skill each live in their own repository and are fetched by
+`url:` at build time into `rbnx-boot/cache/`. What lives here is:
 
-## What it can do
+- `robonix_manifest.yaml` — the deployment manifest listing every package to
+  bring up, with its runtime config.
+- `soma.yaml` + `urdf/linkerhand_o6_right.urdf` — the body description and URDF
+  served by `robonix-soma` (see [urdf/README.md](./urdf/README.md)).
+- `.env.example` — the LLM endpoint credential template (copy to `.env`).
+
+<img src="./assets/image.png" alt="LinkerHand O6 five-finger dexterous hand" width="560">
+
+---
+
+## 1. What it can do
 
 | Capability | Tool | Example request |
 |---|---|---|
@@ -22,37 +31,47 @@ It cannot reach, lift, move or see anything: there is no arm and no camera in
 this deployment. `soma.yaml`'s `cannot_do` states this explicitly so pilot does
 not attempt object manipulation.
 
-## Packages
+---
+
+## 2. Package roster
+
+Manifest order is boot order. The names below match `- name:` in
+`robonix_manifest.yaml`, which is also what `rbnx caps` displays.
 
 | Section | Name | Repository |
 |---|---|---|
-| `primitive` | `o6_hand` | [primitive-linkerbot-o6-hand-rbnx](https://github.com/syswonder/primitive-linkerbot-o6-hand-rbnx) |
+| `primitive` | `o6_hand` | [primitive-linkerbot-linker_hand_o6-hand-rbnx](https://github.com/syswonder/primitive-linkerbot-linker_hand_o6-hand-rbnx) |
 | `skill` | `hand_gesture` | [skill-hand-gesture-rbnx](https://github.com/syswonder/skill-hand-gesture-rbnx) |
 
 The primitive owns the CAN bus and serves the six `robonix/primitive/hand/*`
 contracts. The LinkerHand SDK — which is not on PyPI — is vendored inside it, so
 a build needs no extra network access beyond fetching the two packages.
 
-The skill is the **same package the BeingBeyond D1 deployment uses**, reused
-verbatim rather than forked. Nothing in it is D1-specific: it is a pure consumer
-that discovers the primitive through atlas, reads the axis order from
-`hand/info` at activation, and drives a 6-axis dance vector — exactly the O6
-layout, since the D1 mounts this same Linker six-axis hand.
+The skill is a **standalone, generic package**, reused verbatim rather than
+forked. Nothing in it is tied to a particular robot: it is a pure consumer that
+discovers the primitive through atlas, reads the axis order from `hand/info` at
+activation, and drives a 6-axis dance vector — exactly the O6 layout.
 
-## Prerequisites
+---
+
+## 3. Prerequisites
 
 - **Hardware**: a LinkerHand O6 hand and a USB-CAN adapter, wired and powered.
 - **`robonix-cli`** (`rbnx`) on `PATH`, with the robonix source tree registered
   (`rbnx setup` in that tree).
 - **Python env** with `python-can`, `numpy`, `grpcio`, `grpcio-tools`, `mcp`,
-  `fastmcp`. Both packages default to
-  `$HOME/miniconda3/envs/bb_d1_robonix/bin/python3`; override per package with
-  `LINKERHAND_O6_PYTHON` / `HAND_GESTURE_PYTHON`.
+  `fastmcp`. Each package's `scripts/start.sh` carries a default interpreter
+  path; override per package with `LINKERHAND_O6_PYTHON` /
+  `HAND_GESTURE_PYTHON`.
 - **An LLM endpoint** for pilot. Copy `.env.example` → `.env` and fill
   `VLM_BASE_URL` / `VLM_API_KEY` / `VLM_MODEL`. No image input is needed — this
   deployment has no camera, so the model is only a text planner.
 
-## CAN setup
+---
+
+## 4. Configuration — what to check before running
+
+### 4.1 CAN bus
 
 Bring the bus up **before** booting, at 1 Mbps:
 
@@ -68,7 +87,7 @@ beforehand is preferred: then nothing in the deployment needs privileges.
 Shut down any other controller on the bus first — the LinkerHand ROS/ROS2 SDK, a
 mocap glove, the vendor GUI. Two writers on one CAN bus fight over the hand.
 
-## Configuration
+### 4.2 Manifest knobs
 
 Everything tunable is in `robonix_manifest.yaml`:
 
@@ -79,7 +98,11 @@ Everything tunable is in `robonix_manifest.yaml`:
 The skill takes no config (`config: {}`) — the dance duration is a per-call
 argument.
 
-## Build and run
+---
+
+## 5. Build and run
+
+### 5.1 Per-session bring-up
 
 ```bash
 rbnx build -f robonix_manifest.yaml     # fetch both packages + run their codegen
@@ -96,6 +119,8 @@ rbnx chat                   # talk to the robot
 
 `rbnx shutdown` tears down a stack brought up by `rbnx boot`.
 
+### 5.2 After changing a package
+
 After changing code in one of the package repos, drop the cached checkout or the
 old copy keeps booting:
 
@@ -104,45 +129,56 @@ rbnx clean -f robonix_manifest.yaml --cache
 rbnx build -f robonix_manifest.yaml
 ```
 
-## Body model
+---
+
+## 6. Body model
 
 `soma.yaml` describes a single body part — the hand — rooted at
 `hand_base_link`, with the six actuated axes and the contracts serving them. It
 is served verbatim to pilot as LLM body context.
 
-`urdf/linkerhand_o6_right.urdf` is a standalone right-hand model derived from the
-BeingBeyond D1 whole-body URDF, which mounts this same Linker six-axis hand: the
-arm, head and base links were dropped and `hand_base_link` promoted to the root.
-Joint names match the axis names the primitive reports through `hand/info`. The
-distal joints are `mimic` — six actuators, with each distal link following its
-proximal one mechanically. The vendor ships no O6 URDF in either its Python or
-ROS2 SDK, which is why this is derived rather than imported.
+`urdf/linkerhand_o6_right.urdf` is a standalone right-hand model: the arm, head
+and base links of the whole-body URDF it came from were dropped and
+`hand_base_link` promoted to the root. Joint names match the axis names the
+primitive reports through `hand/info`. The distal joints are `mimic` — six
+actuators, with each distal link following its proximal one mechanically. The
+vendor ships no O6 URDF in either its Python or ROS2 SDK, which is why this is
+derived rather than imported.
 
 The footprint in `soma.yaml` is the hand base's own static hull, not a drivable
 base; soma validates that a footprint encloses the origin, and this deployment
 has no chassis.
 
-## Repository layout
+---
+
+## 7. Repository layout
 
 ```
-robonix_manifest.yaml     # what to deploy, and with what config
-soma.yaml                 # body model served to pilot
-urdf/
-  linkerhand_o6_right.urdf
-  meshes/right_hand/*.STL
-.env.example              # LLM endpoint + optional sudo password for CAN
+robot-linkerbot-linkerhando6/
+├── robonix_manifest.yaml   # what to deploy, and with what config
+├── soma.yaml               # body model served to pilot
+├── .env.example            # LLM endpoint + optional sudo password for CAN
+├── assets/image.png        # catalog preview image, used by the README
+└── urdf/
+    ├── README.md                  # URDF provenance, joint tree, frame conventions
+    ├── linkerhand_o6_right.urdf   # standalone right hand, root link = hand_base_link
+    └── meshes/right_hand/*.STL    # meshes referenced by the URDF
 ```
 
 `rbnx-boot/` (fetched packages and runtime logs) is git-ignored.
 
-## Units
+---
+
+## 8. Units
 
 Every hand value is normalized to **[0, 1]** per axis: position `0` = open and
 `1` = closed; speed and torque limits `0` = min and `1` = max. The O6 firmware's
 raw 0–255 units — and the inverted polarity of its position values — are
 converted inside the primitive package.
 
-## Safety
+---
+
+## 9. Safety
 
 - Secure the hand before the first run; a dance moves all five fingers at once.
 - Lower the ceiling with `set_joint_torque_limits` before the first open/close to
@@ -151,6 +187,35 @@ converted inside the primitive package.
   on shutdown — it is never left mid-clench.
 - Keep hands and objects clear of the fingers while the stack is running.
 
-## License
+---
+
+## 10. Troubleshooting
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| Init fails on the state readback; the hand never answers | Wrong `hand_type` — right is CAN id `0x27`, left `0x28` | Fix `hand_type` in `robonix_manifest.yaml` (§4.2) |
+| The primitive won't start, reporting a missing interface | `can0` is down | Run the `ip link set` from §4.1; confirm with `ip -br link show can0` |
+| Twitchy motion, or commands landing intermittently | Another writer on the bus (ROS/ROS2 SDK, mocap glove, vendor GUI) | Shut the other controllers down — one writer per CAN bus |
+| Package code changed but behaviour didn't | The old checkout in `rbnx-boot/cache/` is what booted | Run the `rbnx clean --cache` from §5.2, then build |
+| Pilot tries to grasp or carry something | `soma.yaml`'s `cannot_do` was edited or isn't taking effect | There is no arm and no camera here; confirm `cannot_do` is intact |
+
+For deeper digging, every package leaves stdout/stderr in
+`rbnx-boot/logs/<name>.log`.
+
+---
+
+## 11. Reference
+
+- Joint tree and frame conventions: [urdf/README.md](./urdf/README.md)
+- Hand primitive: <https://github.com/syswonder/primitive-linkerbot-linker_hand_o6-hand-rbnx>
+- Gesture skill: <https://github.com/syswonder/skill-hand-gesture-rbnx>
+- robonix framework: <https://github.com/syswonder/robonix>
+
+Each package's own README covers its contracts and failure modes in detail. When
+a package misbehaves, start there.
+
+---
+
+## 12. License
 
 MulanPSL-2.0
