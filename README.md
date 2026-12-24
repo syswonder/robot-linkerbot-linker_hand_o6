@@ -4,10 +4,10 @@
 
 Robonix deployment for a **standalone LinkerHand O6** five-finger dexterous hand
 (six axes, CAN bus) — no arm, no mobile base, no camera. The hand performs a
-finger "dance" on voice or text command through pilot.
+finger "dance" or static gestures on voice or text command through pilot.
 
 This repository is the **assembly**, and holds **no actual package source** —
-the primitive and the skill each live in their own repository and are fetched by
+the primitive and the skills each live in their own repository and are fetched by
 `url:` at build time into `rbnx-boot/cache/`. What lives here is:
 
 - `robonix_manifest.yaml` — the deployment manifest listing every package to
@@ -25,6 +25,7 @@ the primitive and the skill each live in their own repository and are fetched by
 | Capability | Tool | Example request |
 |---|---|---|
 | Finger dance | `gesture_dance` | "跳个舞" / "wiggle your fingers for 5 seconds" |
+| Static hand gestures | `show_gesture` | "比个耶" / "握拳" / "show peace sign" / "thumbs up for 3 seconds" |
 | Per-axis position / speed / torque | the hand primitive's contracts | (programmatic) |
 
 It cannot reach, lift, move or see anything: there is no arm and no camera in
@@ -42,15 +43,17 @@ Manifest order is boot order. The names below match `- name:` in
 |---|---|---|
 | `primitive` | `o6_hand` | [primitive-linkerbot-linker_hand_o6-hand-rbnx](https://github.com/syswonder/primitive-linkerbot-linker_hand_o6-hand-rbnx) |
 | `skill` | `hand_gesture` | [skill-hand-gesture-rbnx](https://github.com/syswonder/skill-hand-gesture-rbnx) |
+| `skill` | `hand_pose` | [skill-hand-pose-rbnx](https://github.com/syswonder/skill-hand-pose-rbnx) |
 
 The primitive owns the CAN bus and serves the six `robonix/primitive/hand/*`
-contracts. The LinkerHand SDK — which is not on PyPI — is vendored inside it, so
-a build needs no extra network access beyond fetching the two packages.
+contracts. The LinkerHand SDK — which is not on PyPI — is vendored inside it.
 
-The skill is a **standalone, generic package**, reused verbatim rather than
-forked. Nothing in it is tied to a particular robot: it is a pure consumer that
-discovers the primitive through atlas, reads the axis order from `hand/info` at
-activation, and drives a 6-axis dance vector — exactly the O6 layout.
+Both skills are **standalone, generic packages**, reused verbatim rather than
+forked. Nothing in them is tied to a particular robot: both are pure consumers
+that discover the primitive through atlas and read axis names from `hand/info`
+at activation — `hand_gesture` drives a 6-axis rhythmic dance, and `hand_pose`
+shows nine conservative static poses (`open`, `fist`, `point`, `peace`, `three`,
+`thumbs_up`, `six`, `claw`, `relaxed`) before returning to open.
 
 ---
 
@@ -59,10 +62,10 @@ activation, and drives a 6-axis dance vector — exactly the O6 layout.
 - **Hardware**: a LinkerHand O6 hand and a USB-CAN adapter, wired and powered.
 - **`robonix-cli`** (`rbnx`) on `PATH`, with the robonix source tree registered
   (`rbnx setup` in that tree).
-- **Python env** with `python-can`, `numpy`, `grpcio`, `grpcio-tools`, `mcp`,
-  `fastmcp`. Each package's `scripts/start.sh` carries a default interpreter
-  path; override per package with `LINKERHAND_O6_PYTHON` /
-  `HAND_GESTURE_PYTHON`.
+- **`uv` / Python env**: each package's `scripts/build.sh` creates a
+  self-contained `rbnx-build/venv` with its runtime dependencies (`python-can`,
+  `numpy`, `grpcio`, `mcp`, `fastmcp`); override per package with
+  `LINKERHAND_O6_PYTHON` / `HAND_GESTURE_PYTHON` / `HAND_POSE_PYTHON`.
 - **An LLM endpoint** for pilot. Copy `.env.example` → `.env` and fill
   `VLM_BASE_URL` / `VLM_API_KEY` / `VLM_MODEL`. No image input is needed — this
   deployment has no camera, so the model is only a text planner.
@@ -95,8 +98,8 @@ Everything tunable is in `robonix_manifest.yaml`:
   the hand never answers and init fails on the state readback.
 - `can_iface` / `baudrate` — default `can0` at 1 Mbps.
 
-The skill takes no config (`config: {}`) — the dance duration is a per-call
-argument.
+Neither skill takes config (`config: {}`) — dance duration (`duration_s`) and
+static pose name / hold time (`gesture`, `hold_s`) are per-call arguments.
 
 ---
 
@@ -105,7 +108,7 @@ argument.
 ### 5.1 Per-session bring-up
 
 ```bash
-rbnx build -f robonix_manifest.yaml     # fetch both packages + run their codegen
+rbnx build -f robonix_manifest.yaml     # fetch packages + run their codegen
 rbnx boot  -f robonix_manifest.yaml     # bring up the stack, until Ctrl-C
 ```
 
@@ -180,11 +183,12 @@ converted inside the primitive package.
 
 ## 9. Safety
 
-- Secure the hand before the first run; a dance moves all five fingers at once.
+- Secure the hand before the first run; a dance or static gesture moves the
+  fingers at once.
 - Lower the ceiling with `set_joint_torque_limits` before the first open/close to
   avoid pinching a finger or damaging a knuckle.
-- The hand is commanded fully open at the end of every dance, on any error, and
-  on shutdown — it is never left mid-clench.
+- The hand is commanded fully open at the end of every dance or static gesture,
+  on any error, and on shutdown — it is never left mid-clench.
 - Keep hands and objects clear of the fingers while the stack is running.
 
 ---
@@ -208,7 +212,8 @@ For deeper digging, every package leaves stdout/stderr in
 
 - Joint tree and frame conventions: [urdf/README.md](./urdf/README.md)
 - Hand primitive: <https://github.com/syswonder/primitive-linkerbot-linker_hand_o6-hand-rbnx>
-- Gesture skill: <https://github.com/syswonder/skill-hand-gesture-rbnx>
+- Gesture dance skill: <https://github.com/syswonder/skill-hand-gesture-rbnx>
+- Static gesture skill: <https://github.com/syswonder/skill-hand-pose-rbnx>
 - robonix framework: <https://github.com/syswonder/robonix>
 
 Each package's own README covers its contracts and failure modes in detail. When
