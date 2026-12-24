@@ -3,7 +3,7 @@
 *[English](./README.md)*
 
 **独立 LinkerHand O6** 五指灵巧手(六轴,CAN 总线)的 Robonix 整机部署 —— 没有
-机械臂、没有移动底盘、没有相机。通过 pilot 用语音或文字指挥灵巧手跳手指舞。
+机械臂、没有移动底盘、没有相机。通过 pilot 用语音或文字指挥灵巧手跳手指舞或展示静态手势。
 
 本仓库只做**装配**,这里**不含任何真实 package 源码** —— 原语与技能各自独立成仓,
 由清单的 `url:` 在构建时拉取到 `rbnx-boot/cache/`。本目录只装:
@@ -22,6 +22,7 @@
 | 能力 | 工具 | 指令示例 |
 |---|---|---|
 | 手指舞 | `gesture_dance` | "跳个舞" / "手指摆动 5 秒" |
+| 静态手势 | `show_gesture` | "比个耶" / "握拳" / "点个赞保持 3 秒" |
 | 单轴位置 / 速度 / 力矩 | 手部原语的契约 | (编程调用) |
 
 它无法伸手、抓取、搬运,也看不见东西:本部署没有机械臂也没有相机。`soma.yaml`
@@ -38,13 +39,15 @@ manifest 中的顺序即为启动顺序。表中名称与 `robonix_manifest.yaml
 |---|---|---|
 | `primitive` | `o6_hand` | [primitive-linkerbot-linker_hand_o6-hand-rbnx](https://github.com/syswonder/primitive-linkerbot-linker_hand_o6-hand-rbnx) |
 | `skill` | `hand_gesture` | [skill-hand-gesture-rbnx](https://github.com/syswonder/skill-hand-gesture-rbnx) |
+| `skill` | `hand_pose` | [skill-hand-pose-rbnx](https://github.com/syswonder/skill-hand-pose-rbnx) |
 
 原语持有 CAN 总线,提供六个 `robonix/primitive/hand/*` 契约。LinkerHand SDK 没有
-发布到 PyPI,已 vendored 进原语包,因此构建除了拉取这两个包之外不需要额外联网。
+发布到 PyPI,已 vendored 进原语包。
 
-技能是**独立发布的通用包**,原样复用而非另建分支。它不绑定任何具体整机:作为纯
-消费者,它通过 atlas 发现原语、在激活时从 `hand/info` 读取轴序,驱动一个 6 维舞蹈
-向量 —— 正是 O6 的布局。
+两个技能都是**独立发布的通用包**,原样复用而非另建分支。它们不绑定任何具体整机:
+作为纯消费者,通过 atlas 发现原语、在激活时从 `hand/info` 读取轴名 —— `hand_gesture`
+驱动 6 维手指舞,`hand_pose` 展示 9 种保守静态手势(`open`、`fist`、`point`、
+`peace`、`three`、`thumbs_up`、`six`、`claw`、`relaxed`),保持后自动回到张开。
 
 ---
 
@@ -53,9 +56,10 @@ manifest 中的顺序即为启动顺序。表中名称与 `robonix_manifest.yaml
 - **硬件**:一只 LinkerHand O6 灵巧手,以及已接线通电的 USB-CAN 适配器。
 - **`robonix-cli`**(`rbnx`)在 `PATH` 上,且 robonix 源码树已注册(在该树执行
   `rbnx setup`)。
-- **Python 环境**,含 `python-can`、`numpy`、`grpcio`、`grpcio-tools`、`mcp`、
-  `fastmcp`。两个包各自的 `scripts/start.sh` 里写了默认解释器路径,可分别用
-  `LINKERHAND_O6_PYTHON` / `HAND_GESTURE_PYTHON` 覆盖。
+- **`uv` / Python 环境**:各包的 `scripts/build.sh` 会自动在各自目录下创建独立
+  `rbnx-build/venv` 并安装运行依赖(`python-can`、`numpy`、`grpcio`、`mcp`、
+  `fastmcp`);也可分别用 `LINKERHAND_O6_PYTHON` / `HAND_GESTURE_PYTHON` /
+  `HAND_POSE_PYTHON` 覆盖解释器。
 - **一个 LLM 端点**供 pilot 使用。复制 `.env.example` 为 `.env`,填入
   `VLM_BASE_URL` / `VLM_API_KEY` / `VLM_MODEL`。不需要图像输入 —— 本部署没有相机,
   模型只作文本规划器。
@@ -87,7 +91,7 @@ GUI。同一条 CAN 总线上两个写入方会互相抢手。
   应答,init 会在回读状态时失败。
 - `can_iface` / `baudrate` —— 默认 `can0`、1 Mbps。
 
-技能没有配置项(`config: {}`)—— 跳舞时长是逐次调用的参数。
+两个技能都没有配置项(`config: {}`)—— 跳舞时长(`duration_s`)与静态手势名称/保持时间(`gesture`、`hold_s`)均为逐次调用参数。
 
 ---
 
@@ -96,7 +100,7 @@ GUI。同一条 CAN 总线上两个写入方会互相抢手。
 ### 5.1 每次 session 拉起
 
 ```bash
-rbnx build -f robonix_manifest.yaml     # 拉取两个包并执行各自的 codegen
+rbnx build -f robonix_manifest.yaml     # 拉取全部包并执行各自的 codegen
 rbnx boot  -f robonix_manifest.yaml     # 拉起整套栈,直到 Ctrl-C
 ```
 
@@ -164,9 +168,9 @@ robot-linkerbot-linker_hand_o6/
 
 ## 9. 安全
 
-- 首次运行前先固定好灵巧手;跳舞时五指会同时运动。
+- 首次运行前先固定好灵巧手;跳舞或展示静态手势时五指会同时运动。
 - 首次开合前用 `set_joint_torque_limits` 降低力矩上限,避免夹伤手指或损坏指节。
-- 每段舞蹈结束时、出错时、以及关停时,手都会被命令到完全张开 —— 绝不会停在半握
+- 每段舞蹈或静态手势结束时、出错时、以及关停时,手都会被命令到完全张开 —— 绝不会停在半握
   状态。
 - 栈运行期间,手和物体请远离手指。
 
@@ -190,10 +194,11 @@ robot-linkerbot-linker_hand_o6/
 
 - URDF 关节树与坐标系约定:[urdf/README.md](./urdf/README.md)
 - 手部原语:<https://github.com/syswonder/primitive-linkerbot-linker_hand_o6-hand-rbnx>
-- 手势技能:<https://github.com/syswonder/skill-hand-gesture-rbnx>
+- 手指舞技能:<https://github.com/syswonder/skill-hand-gesture-rbnx>
+- 静态手势技能:<https://github.com/syswonder/skill-hand-pose-rbnx>
 - robonix 框架:<https://github.com/syswonder/robonix>
 
-两个包各自的 README 写了其契约细节与故障模式。哪个包出问题,先看它自己的 README。
+各个包自己的 README 写了其契约细节与故障模式。哪个包出问题,先看它自己的 README。
 
 ---
 

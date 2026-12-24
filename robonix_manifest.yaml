@@ -68,3 +68,12 @@ skill:
     url: https://github.com/syswonder/skill-hand-gesture-rbnx
     branch: main
     config: {}
+
+  # hand_pose: one MCP tool (show_gesture) for conservative static poses
+  # (open, fist, point, peace, three, thumbs_up, six, claw, relaxed), held
+  # briefly and then returned to open. Pure consumer of o6_hand
+  # (hand/info + hand/move_joint) over gRPC; reused verbatim without forking.
+  - name: hand_pose
+    url: https://github.com/syswonder/skill-hand-pose-rbnx
+    branch: main
+    config: {}
