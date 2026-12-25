@@ -1,3 +1,20 @@
+> [!IMPORTANT]
+> **Archived / Migrated to Monorepo**: This repository has been migrated into [`syswonder/robonix`](https://github.com/syswonder/robonix/tree/dev) (`dev` branch) and is frozen for archival. All future development, bug fixes, and issues are tracked in the monorepo.
+>
+> - **New location**: [`robots/linker-o6-standalone/`](https://github.com/syswonder/robonix/tree/dev/robots/linker-o6-standalone/)
+> - **Merged PR(s)**: [#478](https://github.com/syswonder/robonix/pull/478) (`b0fd9f5799`, robot migration), [#489](https://github.com/syswonder/robonix/pull/489) (`a7567d4c94`, Robonix Hub meshes URL)
+> - **Last standalone version**: `main` @ `f709020116`
+>
+> **How to switch**:
+> ```bash
+> git clone -b dev https://github.com/syswonder/robonix.git
+> cd robonix
+> export ROBONIX_SOURCE_PATH="$(pwd -P)"
+> # Download URDF meshes from Robonix Hub
+> bash "robots/linker-o6-standalone/scripts/fetch_meshes.sh"
+> rbnx build -f "$ROBONIX_SOURCE_PATH/robots/linker-o6-standalone/robonix_manifest.yaml"
+> ```
+
 # robot-linkerbot-linker_hand_o6
 
 *[中文版](./README_CN.md)*
